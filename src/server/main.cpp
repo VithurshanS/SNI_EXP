@@ -401,7 +401,8 @@ void run_quic_listener(const ServerConfig& cfg, SniDispatchContext* dispatch) {
         std::string client_ip = "quic-peer";
         int client_port = 0;
         BIO_ADDR* peer_addr = BIO_ADDR_new();
-        if (peer_addr && SSL_get_peer_addr(conn, peer_addr) == 1) {
+        BIO* rbio = SSL_get_rbio(conn);
+        if (peer_addr && rbio && BIO_dgram_get_peer(rbio, peer_addr) > 0) {
             char* host_str = BIO_ADDR_hostname_string(peer_addr, 1);
             if (host_str) {
                 client_ip = host_str;
