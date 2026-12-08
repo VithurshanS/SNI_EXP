@@ -1,0 +1,16 @@
+# Build artifacts
+build/
+cmake-build-*/
+
+# Private keys & intermediate PKI files
+certs/*.key
+certs/*.srl
+certs/*.csr
+certs/*.ext
+
+# Packet captures & runtime logs
+captures/*.pcap
+captures/*.pcapng
+logs/*.jsonl
+logs/*.csv
+logs/*.log
