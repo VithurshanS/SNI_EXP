@@ -355,6 +355,7 @@ void run_tcp_listener(const ServerConfig& cfg, SniDispatchContext* dispatch) {
     close(listen_fd);
 }
 
+#ifdef SNI_EXP_HAS_QUIC_SERVER
 void run_quic_listener(const ServerConfig& cfg, SniDispatchContext* dispatch) {
     std::string err;
     int udp_fd = create_bound_socket(cfg.udp_port, SOCK_DGRAM, IPPROTO_UDP, err);
@@ -446,6 +447,7 @@ void run_quic_listener(const ServerConfig& cfg, SniDispatchContext* dispatch) {
 
     SSL_free(listener);
 }
+#endif
 
 void print_usage(const char* prog) {
     std::cout
@@ -526,6 +528,7 @@ int main(int argc, char* argv[]) {
     }
 
     if (cfg.udp_port > 0) {
+#ifdef SNI_EXP_HAS_QUIC_SERVER
         quic_dispatch.primary_ctx = create_tls_ctx(OSSL_QUIC_server_method(), cfg.primary_cert,
                                                    cfg.primary_key, &quic_dispatch, true, err);
         if (!quic_dispatch.primary_ctx) {
@@ -539,15 +542,21 @@ int main(int argc, char* argv[]) {
                 std::cerr << "Warning: QUIC alt CTX not loaded (" << err << ")\n";
             }
         }
+#else
+        std::cout << "UDP/QUIC server disabled: OpenSSL >= 3.5 required (TCP/TLS on port "
+                  << cfg.tcp_port << " is active)" << std::endl;
+#endif
     }
 
     std::vector<std::thread> listeners;
     if (cfg.tcp_port > 0) {
         listeners.emplace_back(run_tcp_listener, std::cref(cfg), &tcp_dispatch);
     }
+#ifdef SNI_EXP_HAS_QUIC_SERVER
     if (cfg.udp_port > 0) {
         listeners.emplace_back(run_quic_listener, std::cref(cfg), &quic_dispatch);
     }
+#endif
 
     for (auto& t : listeners) {
         t.join();

@@ -414,6 +414,11 @@ ClientResult run_udp_quic(const ClientConfig& cfg) {
     res.sni = cfg.sni;
     res.verify_host = cfg.verify_host;
 
+#ifndef SNI_EXP_HAS_QUIC_CLIENT
+    res.error_stage = "quic_unsupported";
+    res.error_detail = "UDP/QUIC client requires OpenSSL >= 3.2";
+    return res;
+#else
     struct sockaddr_storage addr{};
     socklen_t addr_len = 0;
     std::string resolved_ip;
@@ -522,6 +527,7 @@ ClientResult run_udp_quic(const ClientConfig& cfg) {
     SSL_free(ssl);
     SSL_CTX_free(ctx);
     return res;
+#endif
 }
 
 std::string build_client_jsonl(const ClientResult& r) {
